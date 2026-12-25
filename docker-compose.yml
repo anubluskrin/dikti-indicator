@@ -14,6 +14,8 @@ services:
       - NODE_ENV=production
       - PORT=3000
     restart: unless-stopped
+    volumes:
+      - snapshot-data:/app/data
 
   iku-app-dev:
     profiles: ["dev"]
@@ -34,3 +36,25 @@ services:
       - .:/app
       - /app/node_modules
     restart: unless-stopped
+
+  sync-cron:
+      image: alpine:3.22
+      container_name: iku-sync-cron
+      depends_on:
+        - iku-app
+      environment:
+        - SYNC_SECRET=${SYNC_SECRET}
+      restart: unless-stopped
+      command:
+        - sh
+        - -c
+        - |
+          sleep 30
+          while true; do
+            wget -qO- --post-data='' --header="x-sync-secret: $$SYNC_SECRET" http://iku-app:3000/api/sync
+            echo
+            sleep 21600
+          done
+
+volumes:
+  snapshot-data:

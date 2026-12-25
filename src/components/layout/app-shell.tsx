@@ -1,5 +1,6 @@
 "use client";
 
+import { loadSheetData } from "@/lib/snapshot/client";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -663,8 +664,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
 
       const newId = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2, 9);
-      const { parseSpreadsheetUrl } = await loadSpreadsheetParser();
-      const { rows: parsedRows, columns: parsedColumns } = await parseSpreadsheetUrl(finalUrl);
+      const { rows: parsedRows, columns: parsedColumns } = await loadSheetData(finalUrl, {forceSync: true});
       setData(parsedRows, parsedColumns);
       setActiveFileName(newConnName.trim());
       setActiveSource(newId);
@@ -704,8 +704,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     try {
       setIsParsing(true);
       setLoading();
-      const { parseSpreadsheetUrl } = await loadSpreadsheetParser();
-      const { rows: parsedRows, columns: parsedColumns } = await parseSpreadsheetUrl(conn.url);
+      const { rows: parsedRows, columns: parsedColumns } = await loadSheetData(conn.url);
       setData(parsedRows, parsedColumns);
       setActiveFileName(conn.name);
       setActiveSource(conn.id);
