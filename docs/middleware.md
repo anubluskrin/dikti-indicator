@@ -15,8 +15,16 @@ Spreadsheet ──sync──► data/snapshots/*.parquet ──DuckDB + API─�
 
 ## Cara menjalankan
 
-1. Isi `SYNC_SECRET` di file `.env` (bukan hanya `.env.local`, karena `docker-compose.yml` membaca variabel `sync-cron` dari `.env`).
-2. `docker compose up --build`
+Ambil kodenya:
+
+```bash
+git fetch
+git checkout feat/snapshot-sync
+git pull
+```
+
+1. Isi `DATABASE_URL` dan `SYNC_SECRET` di file `.env` (bukan hanya `.env.local`; file `.env.local` tetap harus ada walau kosong, karena `docker-compose.yml` membaca variabel `sync-cron` dari `.env`).
+2. `docker compose up --build -d iku-app sync-cron`
 3. Jika container gagal tersambung ke Neon (`ETIMEDOUT`), coba tambahkan di `.env`: `NODE_OPTIONS=--no-network-family-autoselection --dns-result-order=ipv4first`, lalu `docker compose up -d --force-recreate iku-app`.
 
 ## Alasan memilih DuckDB + Parquet
@@ -27,28 +35,28 @@ Spreadsheet ──sync──► data/snapshots/*.parquet ──DuckDB + API─�
 
 ## Hasil pengukuran
 
-### Data IKU asli
+### Data dummy di Google Sheets
 
-Cara mengukur: jalankan aplikasi, isi `experiments/sumber.txt`, lalu `node experiments/ukur.mjs`.
+Diukur 25 Desember 2026 dengan `node experiments/ukur.mjs`, aplikasi dijalankan dengan Docker. Data **karangan**: satu spreadsheet, 6 tab, unduhan `.xlsx` 36 KB.
 
-Diukur 25 Desember 2026 pada 6 link, di laptop anggota tim.
+| Tab | Baris | Kolom | Sebelum (ms) | Sesudah (ms) | Respons snapshot | Data sama? |
+|---|---|---|---|---|---|---|
+| IKU 001 | 18 | 6 | 843 | 60 | 2 KB | ya |
+| IKU 002 | 18 | 14 | 816 | 56 | 6 KB | ya |
+| IKU 003 | 18 | 7 | 730 | 57 | 4 KB | ya |
+| IKU 005 | 18 | 7 | 809 | 57 | 3 KB | ya |
+| IKU 007 | 18 | 7 | 698 | 67 | 3 KB | ya |
+| IKU 009 | 18 | 9 | 714 | 57 | 5 KB | ya |
 
-| Link | IKU | Tab | Baris | Kolom | Sebelum (ms) | Sesudah (ms) | Unduhan `.xlsx` | Respons snapshot | Data sama? |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | (isi) | 2 | 18 | 20 | 1095 | 86 | 130 KB | 9 KB | ya |
-| 2 | (isi) | 1 | 63 | 6 | 742 | 68 | 8 KB | 9 KB | ya |
-| 3 | (isi) | 2 | 63 | 9 | 1208 | 86 | 8 KB | 12 KB | ya |
-| 4 | (isi) | 1 | 63 | 13 | 835 | 73 | 10 KB | 17 KB | ya |
-| 5 | (isi) | 1 | 63 | 16 | 1287 | 75 | 10 KB | 20 KB | ya |
-| 6 | (isi) | 2 | 18 | 20 | 1036 | 59 | 70 KB | 9 KB | ya |
+Median: **770 ms menjadi 57 ms** (sekitar 13 kali lebih cepat). Target 50 ms belum tercapai (56–67 ms). Sync memakan 1,0–1,5 detik.
 
-Median: **1.066 ms menjadi 74 ms** (sekitar 14 kali lebih cepat). Target 50 ms belum tercapai (59–86 ms). Sync memakan 0,9–2,5 detik, tetapi tidak dialami saat snapshot sudah ada.
+Hasil ini belum mewakili data IKU asli, terutama untuk data yang besar.
 
 ### Di browser (tab Network, tanpa throttling, Docker, IKU 009)
 
-- Ada 2 request `snapshot`, status 200, masing-masing 9,9 kB, selama 152 ms dan 259 ms.
-- Filter `export` kosong: browser tidak mengunduh dari Google saat halaman dimuat.
-- Waktu di browser lebih lambat daripada hasil skrip, dan di atas target 50 ms.
+- Uji ulang: hanya 1 request `snapshot`.
+- Tidak ada request `export`: browser tidak mengunduh dari Google saat halaman dimuat.
+- Pada uji pertama muncul 2 request `snapshot` (9,9 kB, 152 ms dan 259 ms), saat itu tidak terulang pada uji ulang, tetapi muncul lagi saat pindah tab. Waktu ini di atas target 50 ms.
 
 ### Data buatan (10 kolom, server lokal hasil build, 2 CPU)
 
@@ -68,7 +76,7 @@ Pada data buatan, respons di bawah 50 ms hanya tercapai pada 1.000 baris.
 2. **Kolom campuran angka dan teks berubah.** Satu sel `-` membuat seluruh angka di kolom itu kembali sebagai teks.
 3. **`GET /api/snapshot` dan sync satu sumber tidak memeriksa login.** Siapa pun bisa memicu sync spreadsheet apa pun dan mengisi disk.
 4. **Belum ada agregasi di server.** Semua baris masih dikirim ke browser.
-5. **Snapshot yang sama tampaknya diminta dua kali** saat halaman IKU 009 dimuat.
+5. **Pindah tab IKU meminta snapshot yang sama 2 kali.** Klik menu dan efek pergantian tab sama-sama memuat data.
 
 ## Belum diuji
 
