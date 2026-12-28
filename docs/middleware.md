@@ -27,6 +27,18 @@ git pull
 2. `docker compose up --build -d iku-app sync-cron`
 3. Jika container gagal tersambung ke Neon (`ETIMEDOUT`), coba tambahkan di `.env`: `NODE_OPTIONS=--no-network-family-autoselection --dns-result-order=ipv4first`, lalu `docker compose up -d --force-recreate iku-app`.
 
+## Skrip uji
+
+Semua skrip membaca `experiments/sumber.txt` (satu URL per baris, tidak ikut di-commit). Jalankan dari folder proyek.
+
+| Perintah | Fungsi | Butuh aplikasi jalan? |
+|---|---|---|
+| `node experiments/ukur.mjs` | Waktu sebelum dan sesudah | Ya |
+| `node --no-warnings experiments/uji-data.mjs` | Jumlah tab, baris, kolom, dan uji tipe data di DuckDB | Tidak |
+| `node experiments/uji-restart.mjs` | Data tetap ada setelah container dibuat ulang | Ya (Docker) |
+
+Jadwal sync diperiksa dengan `docker compose up -d sync-cron`, tunggu 40 detik, lalu `docker compose logs sync-cron`. Hasil yang diharapkan berisi `total`, `success`, dan `failed`.
+
 ## Alasan memilih DuckDB + Parquet
 
 - Berjalan di dalam aplikasi Next.js, tanpa server database tambahan.
@@ -74,14 +86,17 @@ Pada data buatan, respons di bawah 50 ms hanya tercapai pada 1.000 baris.
 
 1. **Waktu sync terakhir belum tampil di dashboard** (tugas C langkah 4).
 2. **Kolom campuran angka dan teks berubah.** Satu sel `-` membuat seluruh angka di kolom itu kembali sebagai teks.
-3. **`GET /api/snapshot` dan sync satu sumber tidak memeriksa login.** Siapa pun bisa memicu sync spreadsheet apa pun dan mengisi disk.
-4. **Belum ada agregasi di server.** Semua baris masih dikirim ke browser.
-5. **Pindah tab IKU meminta snapshot yang sama 2 kali.** Klik menu dan efek pergantian tab sama-sama memuat data.
+3. **Nilai `TRUE`/`FALSE` berubah menjadi teks** `"true"`/`"false"` (diuji dengan file karangan lewat `uji-data.mjs`). Temuan nomor 2 juga terulang pada uji ini.
+4. **`GET /api/snapshot` dan sync satu sumber tidak memeriksa login.** Siapa pun bisa memicu sync spreadsheet apa pun dan mengisi disk.
+5. **Belum ada agregasi di server.** Semua baris masih dikirim ke browser.
+6. **Pindah tab IKU meminta snapshot yang sama 2 kali.** Klik menu dan efek pergantian tab sama-sama memuat data.
 
 ## Belum diuji
 
 - Data tetap ada setelah container di-restart, dan jadwal `sync-cron`.
 - Pindah antar-tab IKU: yang diuji baru IKU 009.
+- Data IKU asli (13 sumber).
+- `uji-data.mjs` dan `uji-restart.mjs` baru diuji dengan data karangan, tanpa Google dan tanpa Docker.
 
 ## Rekomendasi untuk mentor
 
