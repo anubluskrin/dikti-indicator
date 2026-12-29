@@ -19,13 +19,13 @@ Ambil kodenya:
 
 ```bash
 git fetch
-git checkout feat/snapshot-sync
+git checkout docs/eksplorasi-olap
 git pull
 ```
 
 1. Isi `DATABASE_URL` dan `SYNC_SECRET` di file `.env` (bukan hanya `.env.local`; file `.env.local` tetap harus ada walau kosong, karena `docker-compose.yml` membaca variabel `sync-cron` dari `.env`).
 2. `docker compose up --build -d iku-app sync-cron`
-3. Jika container gagal tersambung ke Neon (`ETIMEDOUT`), coba tambahkan di `.env`: `NODE_OPTIONS=--no-network-family-autoselection --dns-result-order=ipv4first`, lalu `docker compose up -d --force-recreate iku-app`.
+3. Jika container gagal tersambung ke Neon (`ETIMEDOUT`), coba tambahkan di `.env`: `NODE_OPTIONS=--no-network-family-autoselection --dns-result-order=ipv4first`, lalu `docker compose up -d --force-recreate iku-app sync-cron`.
 
 ## Skrip uji
 
@@ -37,6 +37,8 @@ Semua skrip membaca `experiments/sumber.txt` (satu URL per baris, tidak ikut di-
 | `node --no-warnings experiments/uji-data.mjs` | Jumlah tab, baris, kolom, dan uji tipe data di DuckDB | Tidak |
 | `node experiments/uji-restart.mjs` | Data tetap ada setelah container dibuat ulang | Ya (Docker) |
 
+Untuk Node di bawah 22.18, `uji-data.mjs` perlu opsi tambahan: `node --experimental-strip-types --no-warnings experiments/uji-data.mjs`.
+
 Jadwal sync diperiksa dengan `docker compose up -d sync-cron`, tunggu 40 detik, lalu `docker compose logs sync-cron`. Hasil yang diharapkan berisi `total`, `success`, dan `failed`.
 
 ## Alasan memilih DuckDB + Parquet
@@ -47,24 +49,24 @@ Jadwal sync diperiksa dengan `docker compose up -d sync-cron`, tunggu 40 detik, 
 
 ## Hasil pengukuran
 
-### Data dummy di Google Sheets
+### Data IKU 2026 di Google Sheets
 
-Diukur 28 Desember 2026 dengan `node experiments/ukur.mjs`, aplikasi dijalankan dengan Docker. Data **karangan**: satu spreadsheet, 6 tab, unduhan `.xlsx` 36 KB.
+Diukur 29 Desember 2026 dengan `node experiments/ukur.mjs`, aplikasi dijalankan dengan Docker. Enam spreadsheet "IKU 2026" (belum dikonfirmasi sebagai data asli). Yang diukur satu tab per spreadsheet.
 
-| Tab | Baris | Kolom | Sebelum (ms) | Sync (ms) | Sesudah (ms) | Respons snapshot | Data sama? |
-|---|---|---|---|---|---|---|---|
-| IKU 001 | 18 | 6 | 736 | 1719 | 74 | 2 KB | ya |
-| IKU 002 | 18 | 14 | 710 | 1077 | 60 | 6 KB | ya |
-| IKU 003 | 18 | 7 | 735 | 1044 | 71 | 4 KB | ya |
-| IKU 005 | 18 | 7 | 738 | 1028 | 56 | 3 KB | ya |
-| IKU 007 | 18 | 7 | 695 | 827 | 52 | 3 KB | ya |
-| IKU 009 | 18 | 9 | 740 | 827 | 60 | 5 KB | ya |
+| Sumber | Baris | Kolom | Unduhan | Sebelum (ms) | Sync (ms) | Sesudah (ms) | Respons snapshot | Data sama? |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 63 | 9 | 8 KB | 682 | 972 | 61 | 12 KB | ya |
+| 2 | 63 | 13 | 10 KB | 708 | 965 | 57 | 17 KB | ya |
+| 3 | 63 | 6 | 8 KB | 598 | 748 | 55 | 9 KB | ya |
+| 4 | 31 | 6 | 31 KB | 672 | 900 | 50 | 4 KB | ya |
+| 5 | 63 | 16 | 10 KB | 674 | 726 | 55 | 20 KB | ya |
+| 6 | 18 | 20 | 70 KB | 801 | 1424 | 58 | 9 KB | ya |
 
-Median: **736 ms menjadi 60 ms** (sekitar 12 kali lebih cepat). Target 50 ms belum tercapai (52–74 ms).
+Median: **678 ms menjadi 56 ms** (sekitar 12 kali lebih cepat). Target 50 ms belum konsisten tercapai (50–61 ms).
 
-Hasil ini belum mewakili data IKU asli, terutama untuk data yang besar.
+Data masih kecil, sehingga hasil ini belum mewakili data yang besar.
 
-### Di browser (tab Network, tanpa throttling, Docker)
+### Di browser (tab Network, tanpa throttling, Docker, data dummy)
 
 Diukur 28 Desember 2026 saat berpindah antar-tab IKU. Filter `export` kosong: browser tidak mengunduh dari Google.
 
@@ -82,7 +84,8 @@ Median dari 15 request: **90 ms** (54–255 ms). Tidak ada request di bawah 50 m
 ### Data tetap ada dan jadwal sync
 
 - `uji-restart.mjs`: setelah container `iku-app` dibuat ulang, 6 snapshot tetap ada dan isinya sama.
-- Log `sync-cron`: ada sync semua sumber yang berhasil (13 dari 13, lalu 19 dari 19) dan satu kegagalan HTTP 500. Penyebab kegagalan belum diperiksa.
+- Log `sync-cron`: ada sync semua sumber yang berhasil (13 dari 13, lalu 19 dari 19) dan satu kegagalan HTTP 500. 
+- Pengecekan 29 Desember dengan data IKU 2026: `uji-restart.mjs` 6 dari 6 tetap ada dan sama, `uji-data.mjs` 8 tab datanya sama, dan `sync-cron` 19 dari 19 berhasil. Pada pengecekan ini HTTP 500 disebabkan `ETIMEDOUT` saat menyambung ke Neon, dan teratasi setelah `NODE_OPTIONS` ditambahkan.
 
 ### Data buatan (10 kolom, server lokal hasil build, 2 CPU)
 
@@ -106,12 +109,13 @@ Pada data buatan, respons di bawah 50 ms hanya tercapai pada 1.000 baris.
 6. **Pindah tab IKU meminta snapshot yang sama 2 kali atau lebih** (terlihat di semua tab). Klik menu dan efek pergantian tab sama-sama memuat data.
 7. **Form tambah dan ubah koneksi masih mengunduh langsung dari Google** (`fetchSpreadsheetSheets`, untuk mengisi daftar tab). Melihat dashboard tidak terdampak. Temuan ini dari membaca kode.
 8. **Data hanya diperbarui oleh `sync-cron` (tiap 6 jam) atau saat koneksi ditambahkan.** Tanpa `sync-cron`, snapshot yang sudah ada tidak berubah.
-9. **Tab IKU 002 punya kolom tanpa judul** (terbaca sebagai `__EMPTY`).
+9. **Tab IKU 002 punya kolom tanpa judul** (terbaca sebagai `__EMPTY`). Pada data IKU 2026, tab "Hasil Survey Lulusan" (IKU 001) juga punya 3 kolom tanpa judul: 2 kolom kosong dan 1 kolom catatan rumus.
 10. **Jika sync terjadwal gagal, percobaan berikutnya baru 6 jam kemudian.** Temuan ini dari membaca `docker-compose.yml`.
 
 ## Belum diuji
 
-- Data IKU asli. Semua spreadsheet yang tersedia saat ini data dummy (asal pembuatannya tidak diketahui), sehingga hasil di atas belum mewakili ukuran dan isi data sebenarnya.
+- Data IKU asli. Data IKU 2026 yang dipakai belum dikonfirmasi sebagai data asli.
+- Waktu di tab Network dengan data IKU 2026.
 - Waktu **sebelum** perubahan di tab Network (yang ada baru dari skrip).
 - Apakah `sync-cron` benar berulang setiap 6 jam.
 
