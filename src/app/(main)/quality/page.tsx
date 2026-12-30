@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import useSWR from "swr";
-import { Button } from "@carbon/react";
+import { Button, InlineLoading, InlineNotification } from "@carbon/react";
+import { loadSheetData } from "@/lib/snapshot/client";
 import { PageHeader } from "@/components/layout/page-header";
 import { QualitySummary } from "@/components/dashboard/quality-summary";
 import { SyncHistoryPanel } from "@/components/quality/sync-history-panel";
@@ -32,6 +33,27 @@ export default function QualityPage() {
   );
   const lastSuccess = logs.find((log) => log.status === "success");
 
+  const setData = useDashboardStore((s) => s.setData);
+  const [isSyncing, setSyncing] = useState(false);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+
+  async function handleSync() {
+    if (!sheetUrl) return;
+    const sourceId = source?.id;
+    setSyncing(true);
+    setFailedUrl(null);
+    try {
+      const { rows, columns } = await loadSheetData(sheetUrl, { forceSync: true });
+      // Jangan timpa data kalau pengguna sudah pindah sumber saat sync berjalan
+      if (useDashboardStore.getState().activeSourceId === sourceId) setData(rows, columns);
+    } catch {
+      setFailedUrl(sheetUrl);
+    } finally {
+      await mutate(); // gagal pun tercatat di riwayat
+      setSyncing(false);
+    }
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
       <PageHeader
@@ -42,9 +64,15 @@ export default function QualityPage() {
           { label: "Kualitas Data", isCurrentPage: true },
         ]}
         actions={
-          <Button kind="tertiary" size="sm" disabled={!sheetUrl} onClick={() => setHistoryOpen(true)}>
-            Riwayat sync
-          </Button>
+          <>
+            {isSyncing && <InlineLoading description="Menyinkronkan..." />}
+            <Button size="sm" disabled={!sheetUrl || isSyncing} onClick={handleSync}>
+              Sync sekarang
+            </Button>
+            <Button kind="tertiary" size="sm" disabled={!sheetUrl} onClick={() => setHistoryOpen(true)}>
+              Riwayat sync
+            </Button>
+          </>
         }
       />
 
@@ -59,6 +87,15 @@ export default function QualityPage() {
                   : "belum ada"
               }`}
       </p>
+
+      {failedUrl && failedUrl === sheetUrl && (
+        <InlineNotification
+          kind="error"
+          title="Sync gagal"
+          subtitle="Data lama tetap dipakai. Cek akses spreadsheet lalu coba lagi."
+          onCloseButtonClick={() => setFailedUrl(null)}
+        />
+      )}
 
       <QualitySummary profile={profile} />
       <SyncHistoryPanel open={isHistoryOpen} onClose={() => setHistoryOpen(false)} logs={logs} />
