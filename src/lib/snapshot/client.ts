@@ -3,7 +3,20 @@ import type { RawRow } from "@/types/data";
 
 type Data = { rows: RawRow[]; columns: string[] };
 
-export async function loadSheetData(url: string, { forceSync = false } = {}): Promise<Data> {
+// Permintaan yang sama dan masih berjalan dipakai bersama, supaya tidak dikirim dua kali.
+const pending = new Map<string, Promise<Data>>();
+
+export function loadSheetData(url: string, { forceSync = false } = {}): Promise<Data> {
+  const key = `${forceSync}:${url}`;
+  let request = pending.get(key);
+  if (!request) {
+    request = fetchSheetData(url, forceSync).finally(() => pending.delete(key));
+    pending.set(key, request);
+  }
+  return request;
+}
+
+async function fetchSheetData(url: string, forceSync: boolean): Promise<Data> {
   // Selain Google Spreadsheet, pakai cara lama.
   if (!url.startsWith("https://docs.google.com/spreadsheets/")) return parseSpreadsheetUrl(url);
 

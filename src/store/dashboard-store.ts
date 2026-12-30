@@ -39,6 +39,8 @@ type DashboardState = {
   kpiThreshold: number;
   ikuTargets: Record<string, number>;
   activeFileName: string;
+  activeSourceId: string;
+  setActiveSourceId: (id: string) => void;
   activeDashboardTab: string;
   sourceConnections: SheetConnection[];
   dashboardTabConnections: DashboardTabConnection[];
@@ -75,6 +77,8 @@ export const useDashboardStore = create<DashboardState>((set) => ({
   kpiThreshold: getInitialIkuTargets()["IKU 003"],
   ikuTargets: getInitialIkuTargets(),
   activeFileName: "",
+  activeSourceId: "",
+  setActiveSourceId: (activeSourceId) => set({ activeSourceId }),
   activeDashboardTab: "Overview",
   sourceConnections: [],
   dashboardTabConnections: [],

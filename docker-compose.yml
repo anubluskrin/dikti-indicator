@@ -53,7 +53,7 @@ services:
           while true; do
             wget -qO- --post-data='' --header="x-sync-secret: $$SYNC_SECRET" http://iku-app:3000/api/sync
             echo
-            sleep 21600
+            sleep 86400
           done
 
 volumes:
