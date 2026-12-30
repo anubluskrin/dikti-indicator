@@ -13,6 +13,10 @@ function toGoogleSheetExportUrl(url: string): string {
   const match = url.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
   if (!match) return url;
   const sheetId = match[1];
+  // Tab dipilih lewat nama: unduh seluruh workbook agar tab itu pasti ikut.
+  if (getSheetNameFromUrl(url)) {
+    return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`;
+  }
   const gidMatch = url.match(/[?&#]gid=(\d+)/);
   const gid = gidMatch?.[1] ?? "0";
   return `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx&gid=${gid}`;
@@ -30,7 +34,9 @@ async function parseSpreadsheetBuffer(buffer: ArrayBuffer, url?: string): Promis
   let targetSheet = workbook.Sheets[workbook.SheetNames[0]];
   if (url) {
     const sheetName = getSheetNameFromUrl(url);
-    if (sheetName && workbook.Sheets[sheetName]) {
+    if (sheetName) {
+      // Jangan diam-diam memakai tab lain kalau tabnya sudah diganti nama.
+      if (!workbook.Sheets[sheetName]) throw new Error(`Tab "${sheetName}" tidak ditemukan`);
       targetSheet = workbook.Sheets[sheetName];
     }
   }
