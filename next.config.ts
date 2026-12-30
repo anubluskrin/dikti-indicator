@@ -46,6 +46,10 @@ const turbopackRules: TurbopackRules = {
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  serverExternalPackages: ["@duckdb/node-api"],
+  outputFileTracingIncludes: {
+    "/*": ["./node_modules/@duckdb/node-bindings-linux-*/**/*"],
+  },
   outputFileTracingRoot: projectRoot,
   experimental: {
     // Diganti oleh turbopack.rules di atas (lihat komentar sassRule).
