@@ -26,7 +26,7 @@ export function SyncHistoryPanel({ open, onClose, logs }: Props) {
       style={{
         position: "fixed", top: "3rem", right: 0, bottom: 0,
         width: "min(24rem, 100%)", zIndex: 7000, overflowY: "auto",
-        background: "var(--cds-layer-01)",
+        background: "#ffffff", color: "#161616",
         borderLeft: "1px solid var(--cds-border-subtle-01)",
         boxShadow: "-4px 0 12px rgba(0,0,0,0.15)",
       }}
