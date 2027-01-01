@@ -23,6 +23,7 @@ import {
   DataTable,
 } from "@carbon/react";
 import { Download, Filter } from "@carbon/icons-react";
+import { ReloadButton } from "@/components/dashboard/reload-button";
 import { useDashboardStore } from "@/store/dashboard-store";
 import {
   Bar,
@@ -632,6 +633,7 @@ export function Iku003DashboardView({ rows, parseStatus, errorMessage }: Props) 
               Filter
             </Button>
           </div>
+          <ReloadButton />
           {showFilterDropdown && (
             <div className="iku001-filter-panel iku001-filter-panel--overlay">
               <div className="iku001-filter-card">

@@ -22,6 +22,7 @@ import {
   SkeletonText,
 } from "@carbon/react";
 import { Download, Filter } from "@carbon/icons-react";
+import { ReloadButton } from "@/components/dashboard/reload-button";
 import {
   Bar,
   BarChart,
@@ -767,6 +768,7 @@ export function Iku002Dashboard({ rows, parseStatus, errorMessage }: Props) {
               Filter
             </Button>
           </div>
+          <ReloadButton />
           {showFilterDropdown && (
             <div className="iku001-filter-panel iku001-filter-panel--overlay">
               <div className="iku001-filter-card">

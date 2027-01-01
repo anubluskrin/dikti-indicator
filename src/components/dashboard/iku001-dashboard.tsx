@@ -24,6 +24,7 @@ import {
   SkeletonPlaceholder
 } from "@carbon/react";
 import { Filter } from "@carbon/icons-react";
+import { ReloadButton } from "@/components/dashboard/reload-button";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from "recharts";
 import type { RawRow } from "@/types/data";
 
@@ -334,6 +335,7 @@ export function Iku001Dashboard({ rows, parseStatus, errorMessage, target = 25 }
                 Filter
               </Button>
             </div>
+            <ReloadButton />
             {showFilterDropdown && (
               <div className="iku001-filter-panel iku001-filter-panel--overlay">
                 <div className="iku001-filter-card">
