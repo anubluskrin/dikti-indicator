@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, InlineLoading, ToastNotification } from "@carbon/react";
+import { Button, ToastNotification } from "@carbon/react";
 import { Renew } from "@carbon/icons-react";
 import { loadSheetData } from "@/lib/snapshot/client";
 import { useDashboardStore } from "@/store/dashboard-store";
@@ -49,10 +49,18 @@ export function ReloadButton() {
 
   return (
     <>
-      <Button size="sm" kind="tertiary" renderIcon={Renew} disabled={isReloading} onClick={() => void handleReload()}>
-        Reload
-      </Button>
-      {isReloading && <InlineLoading description="Memuat..." style={{ width: "auto" }} />}
+            <Button
+        size="sm"
+        kind="tertiary"
+        hasIconOnly
+        renderIcon={Renew}
+        iconDescription={isReloading ? "Memuat..." : "Reload data"}
+        tooltipPosition="bottom"
+        tooltipAlignment="end"
+        className={isReloading ? "reload-button is-loading" : "reload-button"}
+        disabled={isReloading}
+        onClick={() => void handleReload()}
+      />
       {notice && (
         <ToastNotification
           key={notice.title}
