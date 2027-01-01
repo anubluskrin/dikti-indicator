@@ -13,6 +13,7 @@ services:
     environment:
       - NODE_ENV=production
       - PORT=3000
+      - NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000
     restart: unless-stopped
     volumes:
       - snapshot-data:/app/data
@@ -32,6 +33,7 @@ services:
     environment:
       - NODE_ENV=development
       - PORT=3000
+      - NODE_OPTIONS=--network-family-autoselection-attempt-timeout=2000
     volumes:
       - .:/app
       - /app/node_modules
