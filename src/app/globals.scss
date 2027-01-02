@@ -1406,3 +1406,7 @@ body {
   animation: dashboardOverviewPulse 1.5s ease-in-out infinite;
 }
 
+.reload-button.is-loading svg { 
+  animation: reload-spin 1s linear infinite; }
+@keyframes reload-spin { to { transform: rotate(360deg); } }
+
